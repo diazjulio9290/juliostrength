@@ -1,54 +1,46 @@
-type Props = {
-  text: string;
-  highlights: string[];
-};
+import { ArrowUpRight } from "lucide-react";
+import coach from "@/data/coach";
+import styles from "./About.module.css";
 
-export default function About({ text, highlights }: Props) {
-  const [experience, education, nutrition, trainer, ...support] = highlights;
-  const credentials = [education, nutrition, trainer].filter(Boolean) as string[];
-
+export default function About() {
   return (
-    <section id="about" className="relative border-y border-white/10 bg-white/[0.03]">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:py-24">
+    <section id="about" className="content-section" aria-labelledby="about-title">
+      <div className={`wrap ${styles.bio}`}>
         <div>
-          <p className="kicker">Credentials</p>
-          <h2 className="mt-4 max-w-xl text-3xl font-black tracking-[-0.04em] md:text-5xl">
-            Coaching built on reps, study, and accountability.
+          <p className="eyebrow">Meet your coach</p>
+          <h2 id="about-title" className="display-title">
+            Julio <em>Diaz Jr.</em>
           </h2>
-          <p className="mt-6 max-w-prose text-lg leading-8 text-neutral-300">{text}</p>
-          <div className="mt-8 rounded-[2rem] border border-white/10 bg-background/55 p-5 text-sm leading-7 text-neutral-300">
-            <span className="font-black text-white">The standard:</span> progressive overload, smart periodization,
-            sustainable nutrition, and honest weekly feedback. No crash diets. No gimmicks.
-          </div>
+          <a
+            href={coach.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`text-link ${styles.social}`}
+            aria-label="JulioStrength on Instagram (opens in a new tab)"
+          >
+            @juliostrength <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="glass-card rounded-[2rem] p-6 sm:col-span-2">
-            <div className="relative flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="text-5xl font-black tracking-[-0.06em] text-white">2</div>
-                <div className="mt-2 text-sm font-bold text-accent-2">{experience?.replace("2 ", "")}</div>
-              </div>
-              <div className="rounded-full border border-accent/25 bg-accent/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.16em] text-accent">
-                Hands-on coaching
-              </div>
+        <div>
+          <p className={styles.intro}>
+            After serving in the U.S. Navy, I settled in Portland, Oregon, where I live with my family.
+            I’m an amateur bodybuilder and online coach.
+          </p>
+          <p className={styles.story}>
+            I help busy people build muscle, lose fat and learn how to lift. We start with the days you
+            can get to the gym. From there, I’ll help you improve your form, work up to heavier lifts
+            and find eating habits you can keep.
+          </p>
+          <dl className={styles.credentials}>
+            <div>
+              <dt>NASM</dt>
+              <dd>Certified Personal Trainer and Certified Nutrition Coach</dd>
             </div>
-          </div>
-
-          {credentials.map((item) => (
-            <div key={item} className="glass-card rounded-[2rem] p-6">
-              <div className="relative text-xs font-extrabold uppercase tracking-[0.16em] text-muted">
-                {item.startsWith("NASM") ? "Certification" : "Education"}
-              </div>
-              <div className="relative mt-4 text-lg font-black leading-snug text-white">{item}</div>
+            <div>
+              <dt>J3U</dt>
+              <dd>Level 1 University</dd>
             </div>
-          ))}
-
-          {support.map((item) => (
-            <div key={item} className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-6 text-neutral-300">
-              <div className="text-sm font-semibold leading-7">{item}</div>
-            </div>
-          ))}
+          </dl>
         </div>
       </div>
     </section>

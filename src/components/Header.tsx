@@ -1,86 +1,67 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import coach from "@/data/coach";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import Brand from "./Brand";
+import styles from "./Header.module.css";
 
-type Props = { brand: string };
-
-const navItems = [
-  { href: "/#about", label: "About" },
-  { href: "/#results", label: "Results" },
-  { href: "/#programs", label: "Programs" },
-  { href: "/#testimonials", label: "Testimonials" },
-  { href: "/#contact", label: "Contact" },
+const links = [
+  ["coaching", "Coaching"],
+  ["results", "Client stories"],
+  ["about", "About Julio"],
+  ["programs", "Pricing"],
+  ["faq", "FAQ"],
 ];
 
-export default function Header({ brand }: Props) {
+export default function Header() {
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: Event) {
+      if (!header.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    }
+    const desktop = window.matchMedia("(min-width: 900px)");
+    const close = () => setOpen(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-background/70 backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <Link href="/#top" className="group flex items-center gap-3 font-black tracking-tight">
-            <span className="grid h-9 w-9 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-sm text-neutral-950 shadow-[0_10px_30px_rgba(216,255,77,0.22)]">
-              JS
-            </span>
-            <span className="text-lg">{brand}</span>
-          </Link>
-
-          <nav className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 text-sm text-neutral-300 md:flex">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-full px-3.5 py-2 transition hover:bg-white/10 hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {coach.instagram && (
-              <a
-                href={coach.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full px-3.5 py-2 text-neutral-300 transition hover:bg-white/10 hover:text-white"
-                aria-label="Open Instagram (new tab)"
-              >
-                Instagram
-              </a>
-            )}
-          </nav>
-
-          <div className="hidden md:block">
-            <Link href="/#programs" aria-label="View coaching programs and pricing" className="btn-primary">
-              Work with me
-            </Link>
-          </div>
-
-          <details className="relative md:hidden">
-            <summary className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full border border-white/10 bg-white/5 text-xl text-white [&::-webkit-details-marker]:hidden">
-              <span className="sr-only">Open menu</span>
-              <span aria-hidden="true">☰</span>
-            </summary>
-            <div className="absolute right-0 top-12 w-60 rounded-3xl border border-white/10 bg-[#070b12]/95 p-3 shadow-2xl backdrop-blur-xl">
-              <div className="grid gap-1 text-sm text-neutral-200">
-                {navItems.map((item) => (
-                  <Link key={item.href} href={item.href} className="rounded-2xl px-3 py-2.5 hover:bg-white/10">
-                    {item.label}
-                  </Link>
-                ))}
-                {coach.instagram && (
-                  <a
-                    href={coach.instagram}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-2xl px-3 py-2.5 hover:bg-white/10"
-                  >
-                    Instagram
-                  </a>
-                )}
-                <Link href="/#programs" className="btn-primary btn-block mt-2">
-                  Work with me
-                </Link>
-              </div>
-            </div>
-          </details>
-        </div>
+    <header ref={header} className={styles.header} onClick={(event) => {
+      if ((event.target as Element).closest("a")) setOpen(false);
+    }}>
+      <div className={`wrap ${styles.bar}`}>
+        <Brand />
+        <button type="button" ref={toggle} className={styles.menu} aria-expanded={open}
+          aria-controls="site-links" aria-label={open ? "Close menu":"Open menu"}
+          onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="site-links" aria-label="Main" className={styles.navigation} data-open={open}>
+          {links.map(([id, label]) => <Link key={id} href={`/#${id}`}>{label}</Link>)}
+          <Link className={styles.mobileCall} href="/#contact">Book a free call</Link>
+        </nav>
+        <Link href="/#contact" className={styles.book}>
+          Book a free call <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
       </div>
     </header>
   );

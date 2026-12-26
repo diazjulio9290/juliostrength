@@ -1,3 +1,5 @@
+export const metadata = { title: "Terms of Service" };
+
 import Link from "next/link";
 
 export default function TermsPage() {

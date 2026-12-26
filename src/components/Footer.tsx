@@ -1,19 +1,28 @@
 import Link from "next/link";
+import Brand from "./Brand";
+import coach from "@/data/coach";
 
-export default function Footer({ brand }: { brand: string }) {
+export default function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-background/80">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 py-10 text-sm text-neutral-400 sm:px-6 md:flex-row">
-        <div className="flex items-center gap-3">
-          <span className="grid h-8 w-8 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-xs font-black text-neutral-950">
-            JS
-          </span>
-          <span>© {new Date().getFullYear()} {brand}. All rights reserved.</span>
+    <footer className="border-t border-[var(--line)] py-12 text-sm">
+      <div className="wrap">
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
+          <Brand />
+          <nav aria-label="More information" className="footer-links">
+            <Link href="/#about">About Julio</Link>
+            <Link href="/#testimonials">Testimonials</Link>
+            <Link href="/#contact">Contact</Link>
+            <a href={`mailto:${coach.email}`}>Email Julio</a>
+            <a href={coach.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+          </nav>
         </div>
-        <div className="flex gap-5">
-          <Link href="/privacy" className="transition hover:text-accent-2">Privacy</Link>
-          <Link href="/terms" className="transition hover:text-accent-2">Terms</Link>
-          <Link href="/disclaimer" className="transition hover:text-accent-2">Disclaimer</Link>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-[var(--line)] pt-5 text-[var(--muted)]">
+          <p>© {new Date().getFullYear()} {coach.name} All rights reserved.</p>
+          <nav aria-label="Legal" className="footer-links">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/disclaimer">Disclaimer</Link>
+          </nav>
         </div>
       </div>
     </footer>

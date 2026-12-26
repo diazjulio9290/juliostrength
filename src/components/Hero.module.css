@@ -1,0 +1,152 @@
+.hero { overflow: clip; }
+.field {
+  position: relative;
+  isolation: isolate;
+  max-width: 1520px;
+  margin-inline: auto;
+}
+.inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(444px, 52vw, 730px);
+  padding-block: min(5.2vw, 80px);
+}
+.photo {
+  position: absolute;
+  inset: 0 0 0 38%;
+  z-index: -1;
+  overflow: hidden;
+}
+.photo img {
+  transform: translateX(6%);
+  object-fit: cover;
+  object-position: 50% 46%;
+  filter: grayscale(1) contrast(1.07) brightness(1.13);
+}
+.photo::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background:
+    linear-gradient(90deg,var(--background) 6%,rgb(11 12 12 / .92) 13%,rgb(11 12 12 / .6) 24%,rgb(11 12 12 / .08) 43%,transparent 58%),
+    linear-gradient(0deg,rgb(6 7 7 / .86),transparent 31%),
+    linear-gradient(270deg,rgb(5 6 6 / .44),transparent 25%);
+}
+@media (min-width: 1521px) {
+  .photo { mask-image: linear-gradient(to left, transparent, black 20%); }
+}
+.pitch { width: 52%; }
+.headline {
+  font-size: min(10.65vw, 150px);
+  line-height: 1.005;
+  margin: .17em 0 .21em -.015em;
+}
+.headline span { display: block; }
+.headline em { font-size: 1.03em; }
+.deck {
+  max-width: min(42vw, 510px);
+  font-size: clamp(.94rem, 1.78vw, 1.25rem);
+  font-weight: 430;
+  line-height: 1.48;
+  color: #d4d5d5;
+  letter-spacing: -.012em;
+  text-wrap: pretty;
+}
+.caption {
+  position: absolute;
+  right: 0;
+  bottom: min(4.5vw, 70px);
+  display: grid;
+  text-align: right;
+  text-shadow: 0 1px 6px black;
+}
+.caption strong {
+  font: 400 clamp(19px, 2.4vw, 27px)/1.25 var(--font-display);
+  text-transform: uppercase;
+}
+.caption span {
+  margin-top: 5px;
+  color: var(--accent);
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: .125em;
+}
+.strip { background: #141515; border-top: 1px solid var(--line); }
+.services {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(96%, 1380px);
+  min-height: clamp(74px, 8.6vw, 100px);
+  margin-inline: auto;
+}
+.services a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15vw;
+  font-size: clamp(.76rem, 1.48vw, 1.07rem);
+  font-weight: 620;
+  letter-spacing: -.008em;
+}
+.services a + a::before {
+  position: absolute;
+  content: "";
+  width: 1px;
+  left: 0;
+  height: 32%;
+  background: #373938;
+}
+.services a:hover { color: var(--accent); }
+.services svg {
+  flex: none;
+  width: clamp(18px, 2.58vw, 28px);
+  height: auto;
+  color: var(--accent);
+  stroke-width: 1.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .headline span { animation: arrive .42s ease-out both; }
+  .headline em { animation: arrive .46s .07s ease-out both; }
+  @keyframes arrive {
+    from { opacity: .1; translate: 0 14px; }
+    to { opacity: 1; translate: none; }
+  }
+}
+@media (max-width: 865px) {
+  .pitch { width: 62%; }
+  .deck { max-width: 45vw; }
+  .photo { left: 36%; }
+  .services { width: 100%; }
+}
+@media (max-width: 640px) {
+  .inner {
+    align-items: flex-end;
+    min-height: clamp(565px, 140vw, 688px);
+    padding: clamp(198px, 54vw, 315px) 0 30px;
+  }
+  .photo { inset: 0 0 auto; height: clamp(396px, 112vw, 595px); }
+  .photo img { transform: scale(1.06); object-position: 50% 62%; }
+  .photo::after {
+    background:
+      radial-gradient(ellipse 45% 38% at 96% 13%,rgb(5 6 6 / .81),transparent),
+      linear-gradient(0deg,var(--background) 0%,rgb(11 12 12 / .94) 9%,rgb(11 12 12 / .66) 28%,transparent 60%),
+      linear-gradient(90deg,rgb(11 12 12 / .66),transparent 49%);
+  }
+  .caption { bottom: auto; top: clamp(48px, 18vw, 95px); }
+  .caption strong { font-size: 17px; }
+  .caption span { font-size: .63rem; letter-spacing: .065em; margin-top: 2px; }
+  .pitch { width: 100%; }
+  .headline { font-size: clamp(68px, 17.8vw, 89px); margin: 12px 0 16px; }
+  .deck { max-width: 410px; font-size: clamp(.94rem, 4vw, 1.06rem); }
+  .services { grid-template-columns: 1fr 1fr; padding: 9px var(--gutter); gap: 0 3.5vw; }
+  .services a { min-height: 46px; font-size: clamp(.74rem, 3.35vw, .94rem); gap: 2vw; justify-content: start; }
+  .services svg { width: 20px; }
+  .services a + a::before { display: none; }
+}
+@media (max-width: 380px) {
+  .services a { font-size: .72rem; gap: 5px; }
+  .services svg { width: 17px; }
+}
