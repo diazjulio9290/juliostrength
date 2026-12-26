@@ -1,22 +1,32 @@
-import type { Faq } from "@/data/types";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import faqs from "@/data/faqs";
+import styles from "./FAQ.module.css";
 
-export default function FAQ({ items }: { items: Faq[] }) {
+export default function FAQ() {
   return (
-    <section id="faq" className="border-t border-white/10 bg-white/[0.02]">
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
-        <p className="kicker">Quick answers</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h2 className="text-3xl font-black tracking-[-0.04em] md:text-5xl">FAQ</h2>
-          <p className="max-w-md text-neutral-300">The basics before you book your free consult.</p>
-        </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {items.map((f, i) => (
-            <article key={`${f.q}-${i}`} className="glass-card rounded-[2rem] p-6 transition duration-300 hover:-translate-y-1 hover:border-accent/30">
-              <div className="relative text-lg font-black tracking-[-0.02em] text-white">{f.q}</div>
-              <p className="relative mt-3 leading-7 text-neutral-300">{f.a}</p>
-            </article>
+    <section id="faq" className="content-section" aria-labelledby="faq-title">
+      <div className="wrap">
+        <p className="eyebrow">Coaching FAQ</p>
+        <h2 id="faq-title" className="display-title">
+          Before you <em>start.</em>
+        </h2>
+        <div className={styles.questions}>
+          {faqs.map(({ q, a }, index) => (
+            <details key={q} open={index === 0}>
+              <summary>
+                {q} <span className={styles.toggle} aria-hidden="true" />
+              </summary>
+              <p>{a}</p>
+            </details>
           ))}
+        </div>
+        <div className="actions">
+          <a href="#contact" className="btn-primary">
+            Book a free 15-min call <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+          <a href="#programs" className="text-link">
+            See pricing <ArrowRight size={18} aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>

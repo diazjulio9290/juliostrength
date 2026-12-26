@@ -1,75 +1,128 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Script from "next/script";
+import { ArrowUpRight, Mail } from "lucide-react";
+import coach from "@/data/coach";
+import { formatPrice, type Plan } from "@/data/plans";
+import styles from "./Contact.module.css";
 
-type Props = { email: string; instagram: string };
-
-const CALENDLY_URL = "https://calendly.com/diazmoses99/15-minute-meeting-1-1";
-
-export default function Contact({ email, instagram }: Props) {
-  // Load Calendly widget script
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://assets.calendly.com/assets/external/widget.js";
-    script.async = true;
-    document.body.appendChild(script);
-
-    return () => {
-      if (script.parentNode) script.parentNode.removeChild(script);
+declare global {
+  interface Window {
+    Calendly?: {
+      initInlineWidget: (options: {
+        url: string;
+        parentElement: HTMLElement;
+        resize: boolean;
+      }) => void;
     };
+  }
+}
+
+function Calendar({ url }: { url: string }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [nearby, setNearby] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const node = container.current;
+    if (!node) return;
+    if (!("IntersectionObserver" in window)) {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setNearby(true);
+      }
+    }, { rootMargin: "500px" });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
 
-  return (
-    <section id="contact" className="relative border-t border-white/10 bg-white/[0.025]">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:py-24">
-        {/* Left column */}
-        <div>
-          <p className="kicker">Start here</p>
-          <h2 className="mt-4 max-w-xl text-3xl font-black tracking-[-0.04em] md:text-5xl">Book your free consult.</h2>
-          <p className="mt-5 max-w-prose text-lg leading-8 text-neutral-300">
-            Ready to start your fitness journey? Book a free 15-minute consultation — let&apos;s talk about your goals.
-          </p>
+  useEffect(() => {
+    const node = container.current;
+    if (!node || !ready || !window.Calendly) return;
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <a
-              href={`mailto:${email}`}
-              className="glass-card group rounded-[2rem] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-accent/40"
-            >
-              <div className="relative text-xs font-extrabold uppercase tracking-[0.16em] text-muted">Email</div>
-              <div className="relative mt-2 font-black text-white group-hover:text-accent-2">Email Julio</div>
-              <div className="relative mt-1 text-sm text-neutral-400">Replies within 24–48 hours.</div>
-            </a>
-            <a
-              href={instagram}
-              target="_blank"
-              rel="noreferrer"
-              className="glass-card group rounded-[2rem] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-accent/40"
-            >
-              <div className="relative text-xs font-extrabold uppercase tracking-[0.16em] text-muted">Social</div>
-              <div className="relative mt-2 font-black text-white group-hover:text-accent-2">Instagram</div>
-              <div className="relative mt-1 text-sm text-neutral-400">Training clips, client wins, and daily reps.</div>
+    // Use the original event. The embed gets display options, the direct link stays clean.
+    const embed = new URL(url);
+    embed.searchParams.set("hide_event_type_details", "1");
+    embed.searchParams.set("background_color", "17191a");
+    embed.searchParams.set("text_color", "f8f8f3");
+    embed.searchParams.set("primary_color", "d5fe48");
+
+    try {
+      window.Calendly.initInlineWidget({ url: embed.href, parentElement: node, resize: true });
+    } catch {
+      setFailed(true);
+    }
+    return () => node.replaceChildren();
+  }, [ready, url]);
+
+  return (
+    <div className={styles.calendar}>
+      {nearby && (
+        <Script
+          src="https://assets.calendly.com/assets/external/widget.js"
+          strategy="afterInteractive"
+          onReady={() => window.Calendly ? setReady(true) : setFailed(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+      {failed ? (
+        <p role="status" className={styles.error}>
+          The calendar couldn’t load. <a href={url} target="_blank" rel="noopener noreferrer">Choose a time on Calendly</a>
+        </p>
+      ) : (
+        <div className={styles.widget} ref={container} data-auto-load="false">
+          {!ready && <p className={styles.loading} role="status">Loading available times…</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Contact({ plan }: { plan?: Plan }) {
+  // The term is optional. No client data or form answers go into the URL.
+  const url = new URL(coach.calendly);
+  if (plan) {
+    url.searchParams.set("utm_source", "juliostrength");
+    url.searchParams.set("utm_medium", "website");
+    url.searchParams.set("utm_content", `${plan.months}-months`);
+  }
+
+  return (
+    <section id="contact" className="content-section" aria-labelledby="book-title">
+      <div className={`wrap ${styles.layout}`}>
+        <div>
+          <p className="eyebrow">Free 15-minute consultation</p>
+          <h2 id="book-title" className="display-title">Let’s <em>talk.</em></h2>
+          <p className={styles.intro}>Tell me what you want to change and what a typical week looks like.
+            We’ll talk through a realistic training schedule and see if coaching fits.</p>
+          <div className={styles.selection}>
+            <p>Plan to discuss</p>
+            <strong aria-live="polite">
+              {plan ? `${plan.months} months · ${formatPrice(plan.price)}` : "Still deciding"}
+            </strong>
+            <a href="#programs" className="text-link">Change</a>
+          </div>
+          <a className={`text-link ${styles.direct}`} href={url.href} target="_blank" rel="noopener noreferrer">
+            Open Calendly in a new tab <ArrowUpRight size={18} aria-hidden />
+          </a>
+        </div>
+        <Calendar url={url.href} />
+        <div className={styles.alternatives}>
+          <div className="flex flex-wrap gap-x-7">
+            <a href={`mailto:${coach.email}`} className="text-link"><Mail size={17} aria-hidden /> Email Julio</a>
+            <a href={coach.instagram} target="_blank" rel="noopener noreferrer" className="text-link">
+              Instagram <ArrowUpRight size={17} aria-hidden />
             </a>
           </div>
-
-          <p className="mt-6 text-xs leading-5 text-neutral-500">
-            Can&apos;t see the calendar?{" "}
-            <a href={CALENDLY_URL} target="_blank" rel="noreferrer" className="text-accent-2 underline underline-offset-4 hover:text-accent">
-              open it in a new tab
-            </a>
-            . Read our <Link href="/terms" className="text-accent-2 underline underline-offset-4 hover:text-accent">Terms</Link> and{" "}
-            <Link href="/privacy" className="text-accent-2 underline underline-offset-4 hover:text-accent">Privacy</Link>.
-          </p>
-        </div>
-
-        {/* Right column: Calendly inline widget */}
-        <div className="relative">
-          <div className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-accent/15 via-transparent to-accent-2/15 blur-2xl" aria-hidden="true" />
-          <div
-            className="calendly-inline-widget relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#070b12] shadow-2xl"
-            data-url={`${CALENDLY_URL}?hide_gdpr_banner=1&background_color=05070b&text_color=f4f7fb&primary_color=d8ff4d`}
-            style={{ minWidth: "320px", height: "720px" }}
-          />
+          <p>I reply to emails within 24 to 48 hours.</p>
+          <p>Read our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
         </div>
       </div>
     </section>
