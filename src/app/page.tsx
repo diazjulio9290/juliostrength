@@ -1,3 +1,4 @@
+import { bookingMode } from "@/lib/booking-mode";
 import Reveals from "@/components/Reveals";
 
 import About from "@/components/About";
@@ -17,7 +18,7 @@ export default function Page() {
       <Coaching />
       <Results />
       <About />
-      <Enrollment>
+      <Enrollment mode={bookingMode()}>
         <FAQ />
       </Enrollment>
     </main>

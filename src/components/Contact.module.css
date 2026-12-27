@@ -48,3 +48,16 @@
 @media (max-width: 360px) {
   .calendar { margin-inline: calc(-1 * var(--gutter)); width: 100vw; border-radius: 0; }
 }
+
+.details { display: grid; gap: 10px; margin-top: 23px; font-weight: 560; font-size: .98rem; }
+.details li { display: flex; align-items: center; gap: 11px; }
+.details svg { color: var(--accent); flex-shrink: 0; }
+.booking { grid-area: 1 / 2 / 3; min-width: 0; }
+@media (max-width: 800px) {
+  .booking { grid-area: auto; }
+  .details { gap: 6px; margin-top: 15px; font-size: .89rem; }
+  .selection { margin-bottom: 0; }
+}
+@media (max-width: 500px) {
+  .booking { margin-inline: -2.5vw; }
+}

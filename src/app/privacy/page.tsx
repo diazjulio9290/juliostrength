@@ -5,7 +5,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-4 py-16">
       <article className="legal-content">
         <h1>Privacy Policy</h1>
-        <p className="text-sm text-neutral-400">Last updated: December 30, 2025</p>
+        <p className="text-sm text-neutral-400">Last updated: December 26, 2026</p>
 
         <h2>Information We Collect</h2>
 
@@ -85,7 +85,8 @@ export default function PrivacyPage() {
           We may use third-party services that collect data:
         </p>
         <ul>
-          <li><strong>Calendly:</strong> For scheduling consultations</li>
+          <li><strong>Google Calendar and Meet</strong> handle scheduled video calls. When you book using our coaching questionnaire, your name, email and answers are included in the calendar invitation shared with you and Julio.</li>
+          <li><strong>Calendly</strong> handles bookings made through our Calendly link.</li>
           <li><strong>Vercel:</strong> Website hosting and analytics</li>
           <li><strong>Payment processors:</strong> Stripe, Venmo, Zelle</li>
         </ul>

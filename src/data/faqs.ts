@@ -15,7 +15,7 @@ const faqs: Faq[] = [
   },
   {
     q: "When do I pay?",
-    a: "The first 15-minute call is free. Pick a time and fill in your details on Calendly. We’ll talk about your goals and schedule. If you decide to work with me, we’ll agree on a plan and arrange payment by Apple Pay, Venmo or Zelle.",
+    a: "The first 15-minute call is free. Choose a time and enter your details to book. We’ll talk about your goals and schedule. If you decide to work with me, we’ll agree on a plan and arrange payment by Apple Pay, Venmo or Zelle.",
   },
 ];
 
