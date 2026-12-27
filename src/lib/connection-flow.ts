@@ -45,6 +45,10 @@ function page(status: Parameters<typeof renderConnection>[0], clear = false) {
   return new Response(renderConnection(status), { headers, status: status === "unavailable" ? 503 : 200 });
 }
 
+export function showCalendarPrivacy() {
+  return page("privacy");
+}
+
 export function showConnection(request: Request) {
   if (!ready(request)) return page("unavailable");
   const result = readCookie(request);

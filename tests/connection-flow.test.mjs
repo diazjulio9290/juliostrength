@@ -19,6 +19,7 @@ const hooks = registerHooks({
 });
 const { store } = await import(fakeStore);
 const { GET, POST } = await import("../src/app/connect-calendar/route.ts");
+const { GET: privacy } = await import("../src/app/connect-calendar/privacy/route.ts");
 const { GET: finish } = await import("../src/app/api/calendar/callback/route.ts");
 hooks.deregister();
 
@@ -49,6 +50,19 @@ test("no preview or cross-site grants, missing storage fails before redirecting 
   assert.equal((await start()).status,503);
 });
 
+test("calendar policy is accessible without connecting or reading a credential", async () => {
+  delete process.env.GOOGLE_CLIENT_SECRET;
+  store.failed = true;
+  const response = privacy();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.has("set-cookie"), false);
+  const body = await response.text();
+  assert.match(body, /JulioStrength Booking privacy policy/);
+  assert.match(body, /myaccount.google.com\/connections/);
+  assert.match(body, /request deletion/);
+  assert.doesNotMatch(body, /<form/);
+});
+
 test("owner consent, one-use cookie, encrypted storage and clean result page", async t => {
   const initial=GET(new Request(landing));
   assert.match(initial.headers.get("cache-control"),/no-store/);
@@ -57,6 +71,7 @@ test("owner consent, one-use cookie, encrypted storage and clean result page", a
   const html = await initial.text();
   assert.doesNotMatch(html,/name="referrer"/);
   assert.match(html,/Continue to Google/);
+  assert.match(html,/href="\/connect-calendar\/privacy"/);
   const first=await start();
   assert.equal(first.status,303);
   assert.match(first.headers.get("set-cookie"),/HttpOnly; Secure; SameSite=Lax/);
@@ -74,7 +89,9 @@ test("owner consent, one-use cookie, encrypted storage and clean result page", a
   assert.ok(store.value && !store.value.includes("mock-refresher"));
   const result=GET(visit(landing,done));
   assert.match(result.headers.get("set-cookie"),/Max-Age=0/);
-  assert.match(await result.text(),/Calendar connected/);
+  const success = await result.text();
+  assert.match(success,/Calendar connected/);
+  assert.doesNotMatch(success,/seven days/i);
   assert.doesNotMatch(JSON.stringify([...done.headers]),/test-code|mock-refresher/);
   assert.match(cookie(await finish(visit(target,done))),/=failed/);
 });

@@ -2,12 +2,12 @@ const pages = {
   start: {
     title: "Connect your calendar",
     heading: "Connect your <em>calendar.</em>",
-    intro: "Choose your coaching Google account on the next screen. Review the permissions before you approve.",
+    intro: "JulioStrength Booking connects the coach’s Google Calendar to the consultation schedule. Choose the coaching account and review the permissions before you approve.",
     content: `<section>
       <h2>What Google asks for</h2>
       <p>Permission to verify your email address, see your availability, and view, create, edit and delete events on calendars you own.</p>
       <h2>How JulioStrength will use access</h2>
-      <p>The website will check for open times and add private consultation invitations with Google Meet links. Your authorization is stored encrypted on the server.</p>
+      <p>When Google bookings are enabled, the site can check for openings and add private consultation invitations with Google Meet links, even when you’re signed out. Your authorization is encrypted on the server.</p>
     </section>
     <form method='post' action='/connect-calendar'>
       <button type="submit" class="action">Continue to Google <span aria-hidden="true">↗</span></button>
@@ -21,10 +21,27 @@ const pages = {
     intro: "Your coaching Google account is connected. This step doesn’t launch Google bookings or send invitations.",
     content: `<section>
       <h2>What happens next</h2>
-      <p>You can close this page. Clients still book through Calendly while we test Google Calendar. Test access expires after seven days.</p>
+      <p>You can close this page. Your booking settings haven’t changed. If Google access expires or you revoke it, return here to reconnect.</p>
     </section>
     <a class="action" href="/">Return to JulioStrength <span aria-hidden="true">→</span></a>`,
     note: "Your authorization is stored encrypted on the server.",
+  },
+  privacy: {
+    title: "JulioStrength Booking privacy policy",
+    heading: "Calendar <em>privacy.</em>",
+    intro: "This policy covers the coach’s Google account connection to JulioStrength Booking. Clients don’t need to connect their calendars.",
+    content: `<section>
+      <h2>What we access</h2>
+      <p>We check the Google account’s verified email to make sure it belongs to the coach. Only the designated account can be connected. Google’s permissions cover availability and viewing, creating, editing and deleting events on calendars the account owns.</p>
+      <h2>How scheduling works</h2>
+      <p>When Google bookings are enabled, we use busy times to show openings and create private consultation events with Google Meet. Visitors see available times. An invited guest receives the details of their own meeting through Google.</p>
+      <h2>Storage and sharing</h2>
+      <p>We encrypt the coach’s authorization and store it privately on Vercel so the site can work while the coach is offline. A new connection replaces the previous one. We don’t store a copy of the calendar, sell Google data or use it for advertising.</p>
+      <h2>Removing access</h2>
+      <p>Revoking access in Google stops the connection. The encrypted credential stays in storage until replaced or deleted. To request deletion or ask a question, <a href="mailto:diazmoses99@gmail.com">email JulioStrength</a>.</p>
+    </section>
+    <a class="action" href="/connect-calendar">Back to setup <span aria-hidden="true">→</span></a>`,
+    note: "",
   },
   failed: {
     title: "Connection incomplete",
@@ -43,7 +60,7 @@ const pages = {
 } as const;
 
 // Only fixed copy belongs here. OAuth callback parameters never enter the page.
-export function renderConnection(status: "start" | "success" | "failed" | "unavailable"): string {
+export function renderConnection(status: keyof typeof pages): string {
   const page = pages[status];
   return `<!doctype html>
 <html lang="en">
@@ -85,7 +102,7 @@ export function renderConnection(status: "start" | "success" | "failed" | "unava
     main>.action { margin-top:24px }
     .note,footer { color:var(--muted); font-size:.88rem }
     .note { margin-top:18px }
-    footer { padding-block:8px 22px; border-top:1px solid var(--line) }
+    footer { display:flex; flex-wrap:wrap; gap:0 20px; padding-block:8px 22px; border-top:1px solid var(--line) }
     @media(max-width:430px) {
       .action { width:100%; gap:10px; padding-inline:12px }
       form { justify-content:center }
@@ -109,7 +126,11 @@ export function renderConnection(status: "start" | "success" | "failed" | "unava
     ${page.content}
     <p class="note">${page.note} You can revoke access at any time in <a href="https://myaccount.google.com/connections" rel="noreferrer">Google Account connections</a>.</p>
   </main>
-  <footer><a href="/privacy">Privacy policy</a></footer>
+  <footer>
+    ${status === "privacy" ? "" : '<a href="/connect-calendar/privacy">Calendar privacy policy</a>'}
+    <a href="/privacy">Website privacy policy</a>
+    <a href="/terms">Terms of service</a>
+  </footer>
 </body>
 </html>`;
 }
