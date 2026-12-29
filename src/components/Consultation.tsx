@@ -6,7 +6,7 @@ import { questions, validContact, type Answers } from "@/lib/consultation";
 import { getSlots, TIME_ZONE } from "@/lib/schedule";
 import plans, { formatPrice, type Plan } from "@/data/plans";
 import coach from "@/data/coach";
-import ConsultationTimes, { describeSlot } from "./ConsultationTimes";
+import ConsultationTimes, { defaultTimeZone, describeSlot } from "./ConsultationTimes";
 import s from "./Consultation.module.css";
 
 const steps = ["Goals", "Training", "Time", "Confirm"];
@@ -46,8 +46,7 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
   const [slot, setSlot] = useState("");
   const [zone, setZone] = useState(TIME_ZONE);
   const [sending, setSending] = useState(false);
-  const [lookupFailed, setLookupFailed] = useState(false);
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [calendarError, setCalendarError] = useState("");
   const [error, setError] = useState("");
   const container = useRef<HTMLDivElement>(null);
   const submission = useRef(false);
@@ -74,7 +73,7 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
 
   async function loadTimes(conflict = false) {
     go(2);
-    setLookupFailed(false);
+    setCalendarError("");
     setTimes(undefined);
     const controller = new AbortController();
     availability.current = controller;
@@ -103,9 +102,9 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
     } catch {
       if (controller.signal.aborted) return;
       setTimes([]);
-      setLookupFailed(!conflict);
-      setError(unconfirmed ? "Check your inbox or email Julio before trying to book again." :
-        "We couldn’t load Julio’s calendar. Please try again or use another option.");
+      setCalendarError(conflict
+        ? "That time is no longer available. We couldn’t load new times. Please try again or use another option."
+        : "We couldn’t load Julio’s calendar. Please try again or use another option.");
     }
   }
 
@@ -114,7 +113,7 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
     if (submission.current) return;
     if (step === 0) return go(1);
     if (step === 1) {
-      if (!slot) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || TIME_ZONE);
+      if (!slot) setZone(defaultTimeZone());
       return loadTimes();
     }
     if (!slot || !times?.includes(slot)) {
@@ -138,11 +137,20 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
       });
       if (response.status === 409) return loadTimes(true);
       if (response.status === 429) return setError("Too many attempts. Try again in a few minutes or email Julio.");
-      if (!response.ok || !(await response.json()).confirmed) throw new Error();
+      if (response.status === 400) return setError("Check your answers, name and email address, then try again.");
+      const result = await response.json();
+      if (response.status === 503 && result?.attempted === false) {
+        // No event was submitted. Keep the answers and contact details for a safe retry.
+        go(2);
+        setTimes([]);
+        setCalendarError("We couldn’t check that time. No appointment was booked. Refresh the times or use another option.");
+        return;
+      }
+      if (!response.ok || result?.confirmed !== true) throw new Error();
       go(4);
     } catch {
-      setUnconfirmed(true);
-      setError("We couldn’t verify your booking. Check your inbox or email Julio before trying again.");
+      // A lost response can still mean success. Don't send the guest into a second booking flow.
+      go(5);
     } finally {
       setSending(false);
       submission.current = false;
@@ -154,6 +162,7 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
     setContact(emptyContact);
     setSlot("");
     setTimes(undefined);
+    setCalendarError("");
     go(0);
   }
 
@@ -161,22 +170,31 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
   return (
     <div className={s.panel} ref={container} tabIndex={-1} role="region" aria-labelledby="booking-step">
       {preview && <p className={s.preview}>Preview only · No bookings or emails</p>}
-      {step === 4 ? (
+      {step === 5 ? (
+        <div className={s.success} role="alert">
+          <h3 id="booking-step">Let’s check your booking</h3>
+          <strong>{describeSlot(slot, zone)}</strong>
+          <p>We lost confirmation from the calendar. Check <strong>{contact.email}</strong> for an invitation, including your spam folder.</p>
+          <p>If it hasn’t arrived, ask Julio to check before booking again.</p>
+          <a className="text-link" href={`mailto:${coach.email}?subject=Check%20my%20coaching%20call`}>Email Julio to check</a>
+        </div>
+      ) : step === 4 ? (
         <div className={s.success} role="status">
           <CalendarCheck size={38} aria-hidden />
           <h3 id="booking-step">{preview ? "Preview complete" : "You’re booked!"}</h3>
           <strong>{describeSlot(slot, zone)}</strong>
-          <p>{preview ? "This was a practice booking. Nothing was saved and no invitation was sent." :
-            "Check your inbox for the invitation. If the Google Meet link is missing, email Julio."}</p>
+          <p>{preview ? "Preview email" : "Look for your Google Meet invitation at"} <strong>{contact.email}</strong></p>
+          {preview && <p>This was a practice booking. Nothing was saved and no invitation was sent.</p>}
           {preview ? <button type="button" className="btn-primary" onClick={restart}>Start over</button> :
-            <a className="text-link" href={`mailto:${coach.email}`}>Need to make a change? Email Julio</a>}
+            <a className="text-link" href={`mailto:${coach.email}`}>Wrong email or need a change? Email Julio</a>}
         </div>
       ) : (
         <>
           <ol className={s.steps} aria-label="Booking progress">
             {steps.map((label, i) => (
               <li key={label} aria-current={step === i ? "step" : undefined} data-past={step > i}>
-                {step > i ? <Check size={14} aria-label="Completed" /> : <span>0{i + 1}</span>}{label}
+                {step > i ? <><Check size={14} aria-hidden /><span className={s.srOnly}>Completed </span></> :
+                  <span aria-hidden>0{i + 1}</span>}{label}
               </li>
             ))}
           </ol>
@@ -202,8 +220,9 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
                   onSlot={time => { setSlot(time); setError(""); }} onZone={setZone} />
               ) : (
                 <div className={s.unavailable}>
-                  {!error && <p>No open times right now. Email Julio to find another day.</p>}
-                  {lookupFailed && !preview && !unconfirmed && (
+                  {calendarError && <p className={s.error} role="alert">{calendarError}</p>}
+                  {!error && !calendarError && <p>No open times right now. Email Julio to find another day.</p>}
+                  {calendarError && !preview && (
                     <p><a className="text-link" href={coach.calendly} rel="noopener noreferrer" target="_blank">
                       Book through Calendly instead
                     </a></p>
@@ -220,17 +239,17 @@ export default function Consultation({ preview, plan }: { preview: boolean; plan
                     <button disabled={sending} type="button" onClick={() => loadTimes()}>Edit</button>
                   </div>
                   <label className={s.input}>Full name
-                    <input autoComplete={preview ? "off" : "name"} required maxLength={80} value={contact.name}
+                    <input readOnly={sending} autoComplete={preview ? "off" : "name"} required maxLength={80} value={contact.name}
                       placeholder={preview ? "Alex Rivera" : "Your full name"}
                       onChange={e => setContact({ ...contact, name: e.target.value })} />
                   </label>
                   <label className={s.input}>Email address
-                    <input type="email" autoComplete={preview ? "off" : "email"} required maxLength={254}
+                    <input readOnly={sending} type="email" autoComplete={preview ? "off" : "email"} required maxLength={254}
                       placeholder={preview ? "alex@example.com" : "you@example.com"} value={contact.email}
                       onChange={e => setContact({ ...contact, email: e.target.value.trim() })} />
                   </label>
                   <label className={s.adult}>
-                    <input type="checkbox" required checked={contact.adult}
+                    <input type="checkbox" disabled={sending} required checked={contact.adult}
                       onChange={e => setContact({ ...contact, adult: e.target.checked })} />
                     I’m at least 18 years old.
                   </label>

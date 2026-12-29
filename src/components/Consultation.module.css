@@ -59,12 +59,13 @@
   letter-spacing: -.02em;
   margin-bottom: 12px;
 }
-.question:has([data-field="goal"]) legend {
+.srOnly, .question:has([data-field="goal"]) legend {
   position: absolute;
   width: 1px;
   height: 1px;
   clip-path: inset(50%);
   overflow: hidden;
+  white-space: nowrap;
 }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .options label, .times button, .week button {
@@ -140,10 +141,23 @@
 .actions button[type=submit] { min-height: 51px; gap: 14px; font-size: .98rem; }
 .actions button:disabled { background: #444848; color: #c0c2c2; opacity: 1; }
 .zone { display: flex; align-items: center; gap: 7px; font-size: .88rem; color: var(--muted); margin-top: -7px; }
-.zone select { cursor: pointer; max-width: 90%; background: var(--surface); min-height: 34px; }
+.zone svg { flex: none; }
+.zone select {
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #6c7373;
+  border-radius: 7px;
+  background-color: #1e2122;
+  color: var(--foreground);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
 .weekHead { display: flex; align-items: center; gap: 4px; margin: 10px 0 8px; }
 .weekHead strong { margin-right: auto; font-size: 1.04rem; letter-spacing: -.02em; }
-.weekHead button { display: grid; place-items: center; width: 44px; height: 44px; }
+.weekHead button { display: grid; place-items: center; flex: 0 0 44px; height: 44px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
 .week button { padding: 11px 0; flex-direction: column; gap: 4px; }
 .week span { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -164,7 +178,7 @@
   border-bottom: 2px solid var(--edge);
 }
 .periods button[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
-.times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .times button { min-height: 45px; padding-inline: 3px; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .summary {
   display: flex;
@@ -189,8 +203,10 @@
 }
 .adult { display: flex; align-items: center; gap: 10px; font-size: .95rem; min-height: 44px; cursor: pointer; }
 .adult input { accent-color: var(--accent); width: 19px; height: 19px; cursor: pointer; }
-.unavailable button { margin-right: 20px; color: var(--accent); }
-.success { display: grid; justify-items: start; gap: 18px; padding: 24px 0; }
+.unavailable { overflow-wrap: anywhere; }
+.unavailable :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
+.unavailable button { margin-right: 20px; color: var(--accent); max-width: calc(100% - 20px); }
+.success { display: grid; justify-items: start; gap: 18px; padding: 24px 0; overflow-wrap: anywhere; }
 .success h3 { margin: 0; }
 .success p { max-width: 42ch; color: var(--muted); }
 @container (max-width: 440px) {
@@ -211,8 +227,10 @@
   .actions span { font-size: .79rem; }
 }
 @container (max-width: 340px) {
-  .steps span, .steps svg, .periods svg { display: none; }
-  .times { grid-template-columns: repeat(3, 1fr); }
+  .steps span:not(.srOnly), .steps svg, .periods svg { display: none; }
+  /* Borrow up to 10px of padding per side for seven 44px targets and six gaps. */
+  .week { margin-inline: clamp(-10px, (100% - 332px) / 2, 0px); }
+  .times { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .options:is([data-field="gym"], [data-field="start"]) label { font-size: .79rem; }
   .summary svg { display: none; }
 }
@@ -224,4 +242,7 @@
   .actions button svg { display: none; }
   .steps li { font-size: .7rem; }
   .options[data-field="goal"] label { font-size: .79rem; }
+}
+@container (max-width: 240px) {
+  .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

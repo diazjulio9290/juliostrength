@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (bookingMode() !== "google") return respond(503);
+  if (bookingMode() !== "google") return respond(503, { attempted: false });
   if (request.headers.get("origin") !== new URL(request.url).origin) return respond(403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return respond(415);
   if (Number(request.headers.get("content-length")) > 4096) return respond(413);
@@ -49,14 +49,17 @@ export async function POST(request: Request) {
   if (!validConsultation(data)) return respond(400);
   if (!getSlots(new Date()).includes(data.slot)) return respond(409);
   const end = new Date(Date.parse(data.slot) + DURATION_MINUTES * 60_000).toISOString();
+  // A second booking is safe only if the first event insert never started.
+  let attempted = false;
   try {
     const busy = await getBusy(data.slot, end);
     if (busy.length || !getSlots(new Date()).includes(data.slot)) return respond(409);
     await createBooking({
       start: data.slot, end, name: data.name.trim(), email: data.email.trim(), notes: bookingNotes(data),
-    });
+    }, () => { attempted = true; });
     return respond(201, { confirmed: true });
   } catch (error) {
-    return respond(error instanceof SlotTaken ? 409 : 503);
+    if (error instanceof SlotTaken) return respond(409);
+    return respond(503, { attempted });
   }
 }
