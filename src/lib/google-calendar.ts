@@ -82,7 +82,7 @@ function description(text: string) {
     .replace(/\r?\n/g, "<br>");
 }
 
-export async function createBooking(input: Booking): Promise<void> {
+export async function createBooking(input: Booking, onInsertStart?: () => void): Promise<void> {
   const { start, end, name, email, notes } = input;
   const { calendar, request } = await connect();
   const path = `/calendars/${encodeURIComponent(calendar)}/events`;
@@ -91,6 +91,8 @@ export async function createBooking(input: Booking): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     const id = `${slot}v${attempt}`;
     try {
+      // Authorization can fail before we ever send an event to Google.
+      if (attempt === 0) onInsertStart?.();
       const event = await request(`${path}?conferenceDataVersion=1&sendUpdates=all&fields=id,status`, {
         id,
         summary: "JulioStrength • Free 15-minute coaching call",

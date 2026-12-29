@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calendar, consultations } from "./helpers/connected-calendar.mjs";
+import { calendar, consultations, store } from "./helpers/connected-calendar.mjs";
 const { GET, POST } = consultations;
 
 const origin = "https://example.com";
@@ -25,11 +25,13 @@ function setup(t) {
     }
     if (address.endsWith("/freeBusy")) {
       google.checks.push(JSON.parse(options.body));
+      google.onCheck?.();
       return Response.json({ calendars: { [calendar]: google.availability } });
     }
     if (options.method === "POST" && address.includes("/events?")) {
       const body = JSON.parse(options.body);
       google.inserts.push(body);
+      if (google.loseInsertResponse) throw new Error("Google response lost");
       return Response.json({ id: body.id, status: "confirmed" }, { status: google.insertStatus });
     }
     return new Response(null, { status: 404 });
@@ -70,7 +72,9 @@ test("Calendly mode keeps Google reads and writes off", async t => {
   const { get, post, fetch } = setup(t);
   process.env.BOOKING_MODE = "calendly";
   assert.equal((await get()).status, 503);
-  assert.equal((await post()).status, 503);
+  const result = await post();
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { attempted: false });
   assert.equal(fetch.mock.callCount(), 0);
 });
 
@@ -125,13 +129,41 @@ test("an exploring applicant with no gym or plan gets an immediate confirmed cal
   assert.match(event.description, /Still deciding/);
 });
 
-test("upstream availability errors fail closed and simultaneous booking conflicts return 409", async (t) => {
+test("a failed availability check allows a safe fallback without inserting an event", async (t) => {
   const { get, post, google } = setup(t);
   google.availability.errors = [{ reason: "notFound" }];
   assert.equal((await get()).status, 503);
-  assert.equal((await post()).status, 503);
+  const result = await post();
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { attempted: false });
   assert.equal(google.inserts.length, 0);
-  google.availability = { busy: [] };
+});
+
+test("authorization lost after checking availability still allows a safe fallback", async (t) => {
+  const { post, google } = setup(t);
+  google.onCheck = () => {
+    // Expire the cached access token and remove the grant before createBooking connects.
+    t.mock.timers.tick(59 * 60_000);
+    store.bytes = null;
+  };
+  const result = await post();
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { attempted: false });
+  assert.equal(google.checks.length, 1);
+  assert.equal(google.inserts.length, 0);
+});
+
+test("a lost insert response marks the booking uncertain without retrying", async (t) => {
+  const { post, google } = setup(t);
+  google.loseInsertResponse = true;
+  const result = await post();
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { attempted: true });
+  assert.equal(google.inserts.length, 1);
+});
+
+test("simultaneous booking conflicts still return 409", async (t) => {
+  const { post, google } = setup(t);
   google.insertStatus = 409;
   assert.equal((await post({ months: 6 })).status, 409);
   assert.equal(google.inserts.length, 1);

@@ -16,6 +16,22 @@ const zones = new Map([
   ["UTC", "UTC"],
 ]);
 
+function deviceTimeZone(): string | undefined {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) return;
+    // Some devices report a zone their formatter cannot use explicitly.
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return zone;
+  } catch {
+    return undefined;
+  }
+}
+
+export function defaultTimeZone(): string {
+  return deviceTimeZone() ?? TIME_ZONE;
+}
+
 export function describeSlot(slot: string, zone: string) {
   return new Date(slot).toLocaleString("en-US", {
     timeZone: zone, weekday: "short", month: "short", day: "numeric", year: "numeric",
@@ -66,9 +82,10 @@ export default function ConsultationTimes({ slots, slot, zone, onSlot, onZone }:
   const { date, groups } = days[index];
   const [period, setPeriod] = useState(() => groups?.findIndex(group =>
     slot ? group.includes(slot) : group.length > 0) ?? 0);
-  const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const local = useMemo(deviceTimeZone, []);
   const zoneOptions = new Map(zones);
-  if (!zoneOptions.has(local)) zoneOptions.set(local, local.replaceAll("_", " "));
+  if (local && !zoneOptions.has(local)) zoneOptions.set(local, local.replaceAll("_", " "));
+  if (!local) zoneOptions.set(TIME_ZONE, "Pacific time (default)");
   const week = Math.floor(index / 7) * 7;
   const visible = days.slice(week, week + 7);
   const first = visible[0].date;
